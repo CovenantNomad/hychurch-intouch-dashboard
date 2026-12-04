@@ -59,7 +59,7 @@ export default function CellFormationRoster() {
   const meetings = Array.from(new Set(groupPages.map(page => page[0].meeting)));
   const selectedMeeting = meetings.includes(meeting) ? meeting : meetings[0];
   const selectedTickets = groupPages.filter(page => page[0].meeting === selectedMeeting).flat();
-  const printReady = !!roster.data && !roster.isFetching && profiles.isSuccess && !profiles.isFetching && pages.length > 0;
+  const printReady = !!roster.data && !roster.isError && !roster.isFetching && profiles.isSuccess && !profiles.isFetching && pages.length > 0;
   const print = useReactToPrint({
     content: () => printRef.current,
     documentTitle: "셀편성_제비뽑기",
@@ -72,7 +72,7 @@ export default function CellFormationRoster() {
     void router.push("/reports");
   };
   const excel = async () => {
-    if (!roster.data || downloading) return;
+    if (!roster.data || roster.isError || roster.isFetching || downloading) return;
     setDownloading(true);
     try {await downloadFormationExcel(roster.data.rows);}
     catch {toast.error("엑셀 파일을 만들지 못했습니다. 다시 시도해 주세요.");}
@@ -85,14 +85,14 @@ export default function CellFormationRoster() {
     <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
       <div className="flex items-center gap-4"><button type="button" onClick={back} aria-label="뒤로가기" className={buttonClass}><ArrowLeftIcon className="h-5 w-5" /></button><h1 className="text-xl font-semibold">{view === "lottery" ? "셀편성 준비하기" : view === "excel" ? "킵셀원/새가족 출력" : "셀편성 관련 명단"}</h1></div>
       <div className="flex gap-2">
-        {view === "roster" ? <><button type="button" className={buttonClass} disabled={!roster.data || roster.isFetching} onClick={() => setView("excel")}>킵셀원/새가족 출력</button><button type="button" className={buttonClass} disabled={!roster.data || roster.isFetching} onClick={() => setView("lottery")}>셀편성 준비하기</button></> : view === "excel" ? <button type="button" className={buttonClass} onClick={excel} disabled={!roster.data || roster.isFetching || downloading}>{downloading ? "파일 준비 중…" : "엑셀 다운로드"}</button> : <button type="button" className={buttonClass} disabled={!printReady} onClick={print}>전체 PDF 출력</button>}
+        {view === "roster" ? <><button type="button" className={buttonClass} disabled={!roster.data || roster.isError || roster.isFetching} onClick={() => setView("excel")}>킵셀원/새가족 출력</button><button type="button" className={buttonClass} disabled={!roster.data || roster.isError || roster.isFetching} onClick={() => setView("lottery")}>셀편성 준비하기</button></> : view === "excel" ? <button type="button" className={buttonClass} onClick={excel} disabled={!roster.data || roster.isError || roster.isFetching || downloading}>{downloading ? "파일 준비 중…" : "엑셀 다운로드"}</button> : <button type="button" className={buttonClass} disabled={!printReady} onClick={print}>전체 PDF 출력</button>}
       </div>
     </header>
     {roster.isLoading ? <p role="status">명단을 불러오는 중입니다…</p> : roster.isError ? <div role="alert" className="text-red-600"><p>{roster.error instanceof Error ? roster.error.message : "명단을 불러오지 못했습니다."}</p><button type="button" onClick={() => void roster.refetch()} className={`${buttonClass} mt-3`}>다시 시도</button></div> : <>
       {needsReview && <p role="status" className="mb-4 text-sm text-amber-700">연령 또는 셀모임 등급이 없는 인원은 ‘미지정’으로 별도 표시합니다. 출력 전 확인해 주세요.</p>}
       {view !== "lottery" ? <>
         <p className="mb-3 text-sm text-gray-500">{view === "excel" ? "엑셀 다운로드 미리보기 · 비고란은 빈칸으로 출력됩니다." : `연령별 구분 순 · ${rows.length}개 셀`}</p>
-        <div className="overflow-x-auto"><table className="w-full min-w-[800px] border-collapse text-sm"><thead><tr>{["연령별 구분", "셀이름", "킵셀원", "새가족", view === "excel" ? "비고" : "셀편성대상"].map(label => <th key={label} className="border bg-gray-50 p-4 text-left">{label}</th>)}</tr></thead><tbody>
+        <div className="overflow-x-auto"><table className="w-full min-w-[800px] border-collapse text-sm"><colgroup>{[12, 16, 23, 21, 28].map(width => <col key={width} style={{width: `${width}%`}} />)}</colgroup><thead><tr>{["연령별 구분", "셀이름", "킵셀원", "새가족", view === "excel" ? "비고" : "셀편성대상"].map(label => <th key={label} className="border bg-gray-50 p-4 text-left">{label}</th>)}</tr></thead><tbody>
           {rows.map((row, index) => <tr key={row.cellId}>
             {(index === 0 || rows[index - 1].groupId !== row.groupId) && <td rowSpan={rows.filter(r => r.groupId === row.groupId).length} className="border bg-gray-50 p-4 align-top font-medium">{row.groupName}</td>}
             <td className="border p-4 align-top">{row.cellName}</td><td className="border p-4 align-top">{row.keep.map(m => m.userName).join(", ") || "—"}</td><td className="border p-4 align-top">{row.newcomers.map(m => m.userName).join(", ") || "—"}</td><td className="border p-4 align-top">{view === "excel" ? "" : row.targets.map(m => m.userName).join(", ") || "—"}</td>
