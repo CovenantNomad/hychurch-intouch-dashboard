@@ -36,6 +36,8 @@ const EvaluationCommunitySection = ({
     );
 
   useEffect(() => {
+    setCompleteSubmissionsCount(0);
+    setInProgressSubmissionsCount(0);
     if (submissionCheckData && communityCellList) {
       let tempCompleteCount = 0;
       let tempInProgressCount = 0;
@@ -69,8 +71,8 @@ const EvaluationCommunitySection = ({
       const communityList = data.filter(
         (community) => community.communityName === communityName,
       )[0];
-      setCommunityCellList(communityList.cellList);
-      communityList.cellList
+      setCommunityCellList(communityList?.cellList ?? null);
+      communityList?.cellList
         ? setCommunityLength(communityList.cellList.length)
         : setCommunityLength(0);
     }

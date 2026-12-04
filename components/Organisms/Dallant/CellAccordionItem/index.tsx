@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
-import { Control, Controller, DeepRequired, FieldErrorsImpl, FieldValues, UseFormHandleSubmit, UseFormWatch } from 'react-hook-form';
+import { Control, Controller, FieldErrors, UseFormWatch } from 'react-hook-form';
+import { DallantFormType } from '../../../../interface/Dallants';
 import { CellListWithMemberType } from '../../../../interface/cell';
 import { MinusSmallIcon, PlusSmallIcon } from '@heroicons/react/24/outline'
 
 interface CellAccordionItemProps {
   communityName: string
   cell: CellListWithMemberType
-  control: Control<FieldValues, object>
-  watch: UseFormWatch<FieldValues>
-  errors: FieldErrorsImpl<DeepRequired<FieldValues>>
+  control: Control<Record<string, DallantFormType>>
+  watch: UseFormWatch<Record<string, DallantFormType>>
+  errors: FieldErrors<Record<string, DallantFormType>>
 }
 
 const CellAccordionItem = ({ communityName, cell, control, watch, errors }: CellAccordionItemProps) => {

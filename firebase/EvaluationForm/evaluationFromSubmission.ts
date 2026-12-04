@@ -4,6 +4,7 @@ import {
   getDoc,
   getDocs,
   query,
+  runTransaction,
   where,
 } from "firebase/firestore";
 import toast from "react-hot-toast";
@@ -89,12 +90,13 @@ export const getCellEvaluationFormByCellId = async (cellId: string) => {
         let tempList: IndividualEvaluationDataType[] = [];
         querySnapshot.forEach((doc) => {
           // doc.data() is never undefined for query doc snapshots
-          tempList.push(doc.data() as IndividualEvaluationDataType);
+          tempList.push({...doc.data(), documentId: doc.id} as IndividualEvaluationDataType);
         });
 
         // return 값 작성하기
         const resultData: TCellEvaluationFrom = {
           ...submissionDoc,
+          seasonName,
           memberList: tempList,
         };
 
@@ -147,3 +149,46 @@ export const getEvaluationFormByUserId = async (userId: string) => {
     return null;
   }
 };
+
+// Read all documents before writing; reject stale seasons, moved members, or concurrent edits.
+export async function updateEvaluationClassifications({
+  cellId,
+  seasonName,
+  changes,
+}: {
+  cellId: string;
+  seasonName: string;
+  changes: import("../../utils/evaluationClassification").ClassificationChange[];
+}): Promise<void> {
+  if (!changes.length) return;
+  if (!cellId || !seasonName || changes.length > 500 ||
+      new Set(changes.map(change => change.documentId)).size !== changes.length) {
+    throw new Error("저장할 명단을 확인해 주세요.");
+  }
+  const settingRef = doc(db, EVALUATIONFORM_COLLCTION.EVALUATIONFORM, EVALUATIONFORM_COLLCTION.SETTINGS);
+  const refs = changes.map(change => doc(db, EVALUATIONFORM_COLLCTION.EVALUATIONFORM,
+    seasonName, EVALUATIONFORM_COLLCTION.MEMBERLIST, change.documentId));
+  await runTransaction(db, async transaction => {
+    const setting = await transaction.get(settingRef);
+    if (!setting.exists() || !setting.data().isActive || setting.data().seasonName !== seasonName) {
+      throw new Error("평가 기간이 변경되었거나 종료되었습니다. 페이지를 새로고침해 주세요.");
+    }
+    const snapshots = await Promise.all(refs.map(ref => transaction.get(ref)));
+    snapshots.forEach((snapshot, index) => {
+      const change = changes[index];
+      const current = snapshot.data();
+      if (!snapshot.exists() || current?.previousCellId !== cellId || current?.userId !== change.userId) {
+        throw new Error("셀원 정보가 변경되었습니다. 페이지를 새로고침해 주세요.");
+      }
+      if ((current.isKeep === true) !== change.before.isKeep || (current.isNew === true) !== change.before.isNew) {
+        throw new Error("다른 사용자가 분류를 변경했습니다. 페이지를 새로고침한 뒤 다시 수정해 주세요.");
+      }
+    });
+    changes.forEach((change, index) => {
+      const update: {isKeep?: boolean; isNew?: boolean} = {};
+      if (change.before.isKeep !== change.after.isKeep) update.isKeep = change.after.isKeep;
+      if (change.before.isNew !== change.after.isNew) update.isNew = change.after.isNew;
+      transaction.update(refs[index], update);
+    });
+  });
+}

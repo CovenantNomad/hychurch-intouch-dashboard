@@ -82,7 +82,7 @@ const SparkAreaChart = React.forwardRef<HTMLDivElement, SparkAreaChartProps>(
       <div
         ref={forwardedRef}
         className={cx("h-12 w-28", className)}
-        tremor-id="tremor-raw"
+        data-tremor-id="tremor-raw"
         {...other}
       >
         <ResponsiveContainer>
@@ -196,7 +196,7 @@ const SparkLineChart = React.forwardRef<HTMLDivElement, SparkLineChartProps>(
       <div
         ref={forwardedRef}
         className={cx("h-12 w-28", className)}
-        tremor-id="tremor-raw"
+        data-tremor-id="tremor-raw"
         {...other}
       >
         <ResponsiveContainer>
@@ -281,7 +281,7 @@ const SparkBarChart = React.forwardRef<HTMLDivElement, BarChartProps>(
       <div
         ref={forwardedRef}
         className={cx("h-12 w-28", className)}
-        tremor-id="tremor-raw"
+        data-tremor-id="tremor-raw"
         {...other}
       >
         <ResponsiveContainer>

@@ -780,7 +780,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
       <div
         ref={forwardedRef}
         className={cx("h-80 w-full", className)}
-        tremor-id="tremor-raw"
+        data-tremor-id="tremor-raw"
         {...other}
       >
         <ResponsiveContainer>

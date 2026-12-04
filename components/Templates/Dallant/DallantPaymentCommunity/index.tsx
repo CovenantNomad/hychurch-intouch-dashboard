@@ -33,7 +33,7 @@ interface DallantPaymentSubmitData {
 function DallantPaymentCommunity({ communityName, cells }: DallantPaymentCommunityProps) {
   const queryClient = useQueryClient();
 
-  const { control, handleSubmit, watch, reset, formState: { errors }} = useForm();
+  const { control, handleSubmit, watch, reset, formState: { errors }} = useForm<Record<string, DallantFormType>>();
 
   const { mutateAsync, isLoading, isError } = useMutation(createTransaction, {
     onSuccess: () => {

@@ -3,6 +3,8 @@
 const API_ORIGIN = process.env.API_ORIGIN;
 
 const nextConfig = {
+  // The installed UI dependencies use class static blocks unsupported by the legacy Terser parser.
+  swcMinify: true,
   reactStrictMode: false,
   images: {
     domains: ["firebasestorage.googleapis.com", "images.unsplash.com"],
